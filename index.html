@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TruthLens AI</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;font-family:Arial,sans-serif;
+ background:#0b1020;color:#eef2ff;
+}
+header{
+ padding:22px;text-align:center;
+ background:linear-gradient(135deg,#111c3d,#30205b);
+ border-bottom:1px solid #293456;
+}
+header h1{margin:0;color:#72e4ff}
+header p{color:#b7c5e4}
+nav{
+ display:flex;flex-wrap:wrap;justify-content:center;
+ gap:10px;padding:15px;
+}
+nav a{
+ color:#9ceaff;text-decoration:none;
+ padding:9px 13px;background:#18223d;
+ border-radius:20px;font-size:14px;
+}
+main{max-width:900px;margin:auto;padding:18px}
+.card{
+ background:#141c31;border:1px solid #293756;
+ padding:20px;border-radius:16px;margin-bottom:18px;
+}
+h2{color:#7be5ff}
+button{
+ background:#6754e8;color:white;border:0;
+ padding:12px 18px;border-radius:10px;
+ font-weight:bold;cursor:pointer;margin-top:10px;
+}
+input,textarea{
+ width:100%;padding:12px;margin:10px 0;
+ background:#0d1528;color:white;
+ border:1px solid #384868;border-radius:9px;
+}
+textarea{min-height:100px}
+img{max-width:100%;border-radius:12px;margin-top:15px}
+.stat{
+ padding:12px;background:#202b46;
+ border-radius:10px;margin:8px 0;
+}
+.small{font-size:13px;color:#aebbd5}
+footer{text-align:center;padding:25px;color:#9aa8c5}
+</style>
+</head>
+<body>
+
+<header>
+<h1>🔎 TruthLens AI</h1>
+<p>Image Authenticity & Digital Evidence Assistant</p>
+</header>
+
+<nav>
+<a href="#scanner">Image Scanner</a>
+<a href="#metadata">Image Details</a>
+<a href="#investigation">Evidence Workspace</a>
+<a href="#report">Report Centre</a>
+</nav>
+
+<main>
+
+<section class="card" id="scanner">
+<h2>01. Image Scanner</h2>
+<p>Upload an image to preview and inspect its file information.</p>
+
+<input type="file" id="imageInput" accept="image/png,image/jpeg">
+
+<div id="preview"></div>
+<div id="analysis"></div>
+
+<button onclick="analyseImage()">Analyse Image</button>
+
+<p class="small">
+This prototype does not use a trained AI detector.
+Its analysis is simulated and is not proof of authenticity.
+</p>
+</section>
+
+<section class="card" id="metadata">
+<h2>02. Image Details</h2>
+<div id="metadataResult">
+Upload an image to view basic file details.
+</div>
+</section>
+
+<section class="card" id="investigation">
+<h2>03. Evidence Workspace</h2>
+
+<label>Public source URL</label>
+<input id="sourceUrl" placeholder="Paste the public source link">
+
+<label>Evidence notes</label>
+<textarea id="notes" placeholder="Enter observations or evidence notes"></textarea>
+
+<label>Evidence date</label>
+<input type="date" id="evidenceDate">
+
+<button onclick="saveEvidence()">Save Evidence</button>
+
+<div id="savedEvidence"></div>
+</section>
+
+<section class="card" id="report">
+<h2>04. Report Centre</h2>
+<p>Generate a summary of the information entered into this prototype.</p>
+<button onclick="generateReport()">Generate Report</button>
+<div id="reportResult"></div>
+</section>
+
+<section class="card">
+<h2>05. Privacy & Safety</h2>
+<p>
+TruthLens AI is designed to support responsible image analysis
+and evidence organisation.
+</p>
+<ul>
+<li>Image analysis results are not definitive proof.</li>
+<li>Do not attempt to expose private personal details.</li>
+<li>Use official reporting channels for suspected misuse.</li>
+<li>Protect sensitive evidence and personal information.</li>
+</ul>
+</section>
+
+</main>
+
+<footer>
+TruthLens AI · Student Project Prototype
+</footer>
+
+<script>
+let uploadedImage = null;
+let evidenceSaved = false;
+
+document.getElementById("imageInput").addEventListener("change",function(){
+ const file=this.files[0];
+ if(!file)return;
+
+ uploadedImage=file;
+
+ const preview=document.getElementById("preview");
+ preview.innerHTML="";
+
+ const img=document.createElement("img");
+ img.src=URL.createObjectURL(file);
+ img.alt="Uploaded image preview";
+ preview.appendChild(img);
+
+ document.getElementById("analysis").innerHTML="";
+ document.getElementById("metadataResult").innerHTML=
+ "<div class='stat'>File name: "+escapeHTML(file.name)+"</div>"+
+ "<div class='stat'>File type: "+escapeHTML(file.type||"Unknown")+"</div>"+
+ "<div class='stat'>File size: "+(file.size/1024).toFixed(2)+" KB</div>"+
+ "<div class='stat'>Last modified: "+new Date(file.lastModified).toLocaleString()+"</div>";
+});
+
+function escapeHTML(value){
+ return String(value).replace(/[&<>"']/g,function(c){
+  return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+ });
+}
+
+function analyseImage(){
+ if(!uploadedImage){
+  alert("Please upload an image first.");
+  return;
+ }
+
+ document.getElementById("analysis").innerHTML=
+ "<div class='stat'><strong>Demo analysis complete</strong></div>"+
+ "<div class='stat'>Authenticity: Not verified</div>"+
+ "<div class='stat'>Manipulation: Not verified</div>"+
+ "<div class='stat'>AI generation: Not verified</div>"+
+ "<div class='stat'>Confidence: No model available</div>"+
+ "<p class='small'>These are placeholder results. No AI model has analysed this image.</p>";
+}
+
+function saveEvidence(){
+ const url=document.getElementById("sourceUrl").value.trim();
+ const notes=document.getElementById("notes").value.trim();
+ const date=document.getElementById("evidenceDate").value;
+
+ document.getElementById("savedEvidence").innerHTML=
+ "<div class='stat'><strong>Evidence entry</strong><br>"+
+ "Source: "+escapeHTML(url||"Not provided")+
+ "<br>Date: "+escapeHTML(date||"Not provided")+
+ "<br>Notes: "+escapeHTML(notes||"Not provided")+
+ "</div>";
+
+ evidenceSaved=true;
+}
+
+function generateReport(){
+ const image=uploadedImage?uploadedImage.name:"No image uploaded";
+ const url=document.getElementById("sourceUrl").value.trim();
+ const notes=document.getElementById("notes").value.trim();
+ const date=document.getElementById("evidenceDate").value;
+
+ const report=
+ "TRUTHLENS AI - DEMO REPORT\n\n"+
+ "Image: "+image+"\n"+
+ "Source URL: "+(url||"Not provided")+"\n"+
+ "Evidence date: "+(date||"Not provided")+"\n"+
+ "Notes: "+(notes||"Not provided")+"\n\n"+
+ "Analysis status: Not verified\n"+
+ "This prototype has not performed AI authenticity detection.\n"+
+ "This report is not proof of image authenticity or identity.\n";
+
+ document.getElementById("reportResult").innerHTML=
+ "<div class='stat'>Report prepared successfully.</div>"+
+ "<button onclick='downloadReport()'>Download Report</button>";
+
+ window.reportText=report;
+}
+
+function downloadReport(){
+ if(!window.reportText)return;
+ const blob=new Blob([window.reportText],{type:"text/plain"});
+ const link=document.createElement("a");
+ link.href=URL.createObjectURL(blob);
+ link.download="TruthLens_Report.txt";
+ link.click();
+ URL.revokeObjectURL(link.href);
+}
+</script>
+
+</body>
+</html>
