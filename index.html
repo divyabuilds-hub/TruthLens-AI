@@ -2,161 +2,239 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TruthLens AI</title>
 <style>
 *{box-sizing:border-box}
-body{
- margin:0;font-family:Arial,sans-serif;
- background:#0b1020;color:#edf2ff;
-}
-header{
- padding:22px 7%;display:flex;justify-content:space-between;
- align-items:center;border-bottom:1px solid #263149;
-}
+body{margin:0;font-family:Arial,sans-serif;background:#0b1020;color:#edf2ff}
+header{padding:20px 7%;border-bottom:1px solid #283650}
 .logo{font-size:24px;font-weight:bold;color:#72e0c1}
-nav a{color:#c9d4e9;text-decoration:none;margin-left:20px}
-.hero{text-align:center;padding:60px 20px 30px}
-.hero h1{font-size:42px;margin-bottom:12px}
-.hero h1 span{color:#72e0c1}
-.hero p{color:#aab6cc;line-height:1.7}
-.container{max-width:850px;margin:25px auto;padding:20px}
-.card{
- background:#151e33;border:1px solid #283650;
- padding:25px;border-radius:18px;margin-bottom:22px;
-}
-.upload{
- border:2px dashed #526480;border-radius:15px;
- padding:35px 15px;text-align:center;cursor:pointer;
-}
-.upload:hover{border-color:#72e0c1}
-input[type=file]{margin-top:20px;max-width:100%}
-button{
- background:#72e0c1;color:#0b1020;border:none;
- padding:13px 20px;border-radius:10px;
- font-weight:bold;cursor:pointer;margin-top:15px;
-}
-button:hover{opacity:.85}
-button:disabled{opacity:.5;cursor:not-allowed}
-#preview{max-width:100%;max-height:350px;
- display:none;margin:20px auto;border-radius:12px}
-#result{line-height:1.8;color:#cbd6e9}
-.tag{color:#72e0c1;font-weight:bold}
-footer{text-align:center;color:#8290a8;padding:30px}
-.small{font-size:13px;color:#9caac2;line-height:1.6}
+.hero{text-align:center;padding:40px 15px}
+.hero h1{font-size:36px}
+.hero span{color:#72e0c1}
+.hero p,.small{color:#aab6cc;line-height:1.7}
+.container{max-width:850px;margin:auto;padding:20px}
+.card{background:#151e33;border:1px solid #283650;padding:25px;border-radius:18px;margin-bottom:20px}
+.upload{border:2px dashed #526480;padding:30px;text-align:center;border-radius:14px}
+input[type=file]{max-width:100%;margin-top:15px}
+button{background:#72e0c1;color:#0b1020;border:0;padding:13px 18px;border-radius:10px;font-weight:bold;margin-top:15px;cursor:pointer}
+button:disabled{opacity:.5}
+#preview{display:none;max-width:100%;max-height:350px;margin:20px auto;border-radius:12px}
+table{width:100%;border-collapse:collapse}
+td{padding:10px;border-bottom:1px solid #293750;word-break:break-word}
+td:first-child{color:#72e0c1;width:40%}
+footer{text-align:center;padding:25px;color:#8290a8}
 </style>
 </head>
 <body>
 
-<header>
- <div class="logo">🔎 TruthLens AI</div>
- <nav><a href="#scanner">Scanner</a></nav>
-</header>
+<header><div class="logo">🔎 TruthLens AI</div></header>
 
 <section class="hero">
- <h1>See Beyond the <span>Image</span></h1>
- <p>AI-assisted image analysis and digital evidence workspace.<br>
- Explore image information in one simple interface.</p>
+<h1>Image <span>Investigation</span></h1>
+<p>Explore image file information and available metadata.</p>
 </section>
 
-<div class="container" id="scanner">
- <div class="card">
-  <h2>Image Analysis Workspace</h2>
-  <p class="small">Upload an image to inspect its basic file information.</p>
+<div class="container">
 
-  <div class="upload">
-   <label for="imageInput">
-    <h3>Select an Image</h3>
-    <p>Choose an image from your device</p>
-   </label>
-   <input type="file" id="imageInput" accept="image/*">
-  </div>
-
-  <img id="preview" alt="Uploaded image preview">
-
-  <div id="result">
-   <p>No image selected.</p>
-  </div>
-
-  <button id="reportBtn" disabled>Download Report</button>
- </div>
-
- <div class="card">
-  <h3>About TruthLens AI</h3>
-  <p class="small">
-  TruthLens AI is a prototype digital evidence workspace.
-  It displays image file information and helps organize
-  preliminary observations. It does not currently verify
-  whether an image is genuine, manipulated or AI-generated.
-  </p>
- </div>
+<div class="card">
+<h2>Image Workspace</h2>
+<div class="upload">
+<h3>Select an Image</h3>
+<p class="small">Upload an image for basic file inspection</p>
+<input type="file" id="imageInput" accept="image/*">
 </div>
 
-<footer>
- TruthLens AI | Digital Image Analysis Prototype
-</footer>
+<img id="preview" alt="Image preview">
+<div id="result"><p>No image selected.</p></div>
+</div>
+
+<div class="card">
+<h2>Metadata Inspection</h2>
+<div id="metadata"><p class="small">Upload an image to inspect available metadata.</p></div>
+</div>
+
+<div class="card">
+<h3>Privacy Notice</h3>
+<p class="small">
+This prototype processes the selected image in your browser.
+GPS location metadata is not displayed. Metadata may be missing,
+altered or inaccurate and cannot independently prove authenticity.
+This tool does not currently detect AI-generated or manipulated images.
+</p>
+</div>
+
+<div class="card">
+<h3>Investigation Report</h3>
+<div id="reportResult"><p class="small">No report generated.</p></div>
+<button id="downloadBtn" disabled>Download Report</button>
+</div>
+
+</div>
+
+<footer>TruthLens AI | Image Investigation Prototype</footer>
 
 <script>
 const input=document.getElementById("imageInput");
 const preview=document.getElementById("preview");
 const result=document.getElementById("result");
-const reportBtn=document.getElementById("reportBtn");
+const metadata=document.getElementById("metadata");
+const reportResult=document.getElementById("reportResult");
+const downloadBtn=document.getElementById("downloadBtn");
 
-let reportText="";
-let imageURL="";
+let report="";
 
-input.addEventListener("change",function(){
+function esc(s){
+ return String(s).replace(/[&<>"']/g,c=>({
+ "&":"&amp;","<":"&lt;",">":"&gt;",
+ '"':"&quot;","'":"&#39;"
+ }[c]));
+}
+
+function readExif(buffer){
+ const view=new DataView(buffer);
+ const tags={};
+ if(view.byteLength<4)return tags;
+ if(view.getUint16(0)!==0xFFD8)return tags;
+
+ let pos=2;
+ while(pos+4<view.byteLength){
+  if(view.getUint8(pos)!==0xFF)break;
+  const marker=view.getUint8(pos+1);
+  const len=view.getUint16(pos+2);
+  if(marker===0xE1&&len>=8){
+   if(view.getUint32(pos+4)===0x45786966){
+    const tiff=pos+10;
+    const endian=view.getUint16(tiff);
+    const little=endian===0x4949;
+    if(view.getUint16(tiff+2,little)!==42)return tags;
+
+    function readIFD(offset){
+     const start=tiff+offset;
+     if(start+2>view.byteLength)return;
+     const count=view.getUint16(start,little);
+     for(let i=0;i<count;i++){
+      const e=start+2+i*12;
+      if(e+12>view.byteLength)break;
+      const tag=view.getUint16(e,little);
+      const type=view.getUint16(e+2,little);
+      const n=view.getUint32(e+4,little);
+      let val;
+      if(type===2&&n>0&&n<1000){
+       let o=n>4?view.getUint32(e+8,little):e+8;
+       if(n>4)o=tiff+o;
+       if(o+n<=view.byteLength){
+        val="";
+        for(let k=0;k<n-1;k++)val+=String.fromCharCode(view.getUint8(o+k));
+       }
+      }
+      if(tag===0x010F)tags.Make=val;
+      if(tag===0x0110)tags.Model=val;
+      if(tag===0x0132)tags.DateTime=val;
+      if(tag===0x8769&&type===4){
+       const sub=view.getUint32(e+8,little);
+       readExifSub(sub);
+      }
+     }
+    }
+
+    function readExifSub(offset){
+     const start=tiff+offset;
+     if(start+2>view.byteLength)return;
+     const count=view.getUint16(start,little);
+     for(let i=0;i<count;i++){
+      const e=start+2+i*12;
+      if(e+12>view.byteLength)break;
+      const tag=view.getUint16(e,little);
+      const type=view.getUint16(e+2,little);
+      const n=view.getUint32(e+4,little);
+      if(type===2&&n>0&&n<1000){
+       let o=n>4? tiff+view.getUint32(e+8,little):e+8;
+       if(o+n<=view.byteLength){
+        let val="";
+        for(let k=0;k<n-1;k++)val+=String.fromCharCode(view.getUint8(o+k));
+        if(tag===0x9003)tags.DateTimeOriginal=val;
+        if(tag===0x9004)tags.DateTimeDigitized=val;
+       }
+      }
+     }
+    }
+    readIFD(view.getUint32(tiff+4,little));
+    return tags;
+   }
+  }
+  pos+=2+len;
+ }
+ return tags;
+}
+
+input.addEventListener("change",async()=>{
  const file=input.files[0];
  if(!file)return;
 
- if(imageURL)URL.revokeObjectURL(imageURL);
- imageURL=URL.createObjectURL(file);
- preview.src=imageURL;
+ preview.src=URL.createObjectURL(file);
  preview.style.display="block";
 
  const size=(file.size/1024).toFixed(2);
- const date=new Date(file.lastModified).toLocaleString();
+ const img=new Image();
+ img.src=preview.src;
+ await img.decode();
 
- reportText=
- "TRUTHLENS AI - IMAGE INFORMATION REPORT\n\n"+
+ const width=img.naturalWidth;
+ const height=img.naturalHeight;
+
+ let exif={};
+ if(file.type==="image/jpeg"){
+  try{exif=readExif(await file.arrayBuffer())}catch(e){}
+ }
+
+ result.innerHTML=
+ "<h3 style='color:#72e0c1'>Image Loaded</h3>"+
+ "<table>"+
+ "<tr><td>File Name</td><td>"+esc(file.name)+"</td></tr>"+
+ "<tr><td>File Type</td><td>"+esc(file.type||"Unknown")+"</td></tr>"+
+ "<tr><td>File Size</td><td>"+size+" KB</td></tr>"+
+ "<tr><td>Image Width</td><td>"+width+" px</td></tr>"+
+ "<tr><td>Image Height</td><td>"+height+" px</td></tr>"+
+ "<tr><td>Last Modified</td><td>"+esc(new Date(file.lastModified).toLocaleString())+"</td></tr>"+
+ "</table>";
+
+ let rows="";
+ for(const key of ["Make","Model","DateTimeOriginal","DateTimeDigitized","DateTime"]){
+  if(exif[key])rows+="<tr><td>"+key+"</td><td>"+esc(exif[key])+"</td></tr>";
+ }
+ metadata.innerHTML=rows?
+ "<table>"+rows+"</table><p class='small'>Available JPEG metadata shown. GPS data is intentionally excluded.</p>":
+ "<p class='small'>No supported EXIF metadata was found. Metadata may be absent or unsupported for this file.</p>";
+
+ report=
+ "TRUTHLENS AI - IMAGE INSPECTION REPORT\n\n"+
  "File name: "+file.name+"\n"+
  "File type: "+file.type+"\n"+
  "File size: "+size+" KB\n"+
- "Last modified: "+date+"\n\n"+
- "Analysis status: Basic file inspection only\n"+
- "Authenticity: Not verified\n"+
- "AI detection: Not available\n\n"+
- "This report does not prove image authenticity or identity.";
+ "Image dimensions: "+width+" x "+height+" pixels\n"+
+ "Last modified: "+new Date(file.lastModified).toLocaleString()+"\n\n"+
+ "METADATA:\n"+
+ Object.entries(exif).filter(([k])=>k!=="GPS").map(([k,v])=>k+": "+v).join("\n")+
+ "\n\nGPS data excluded from report.\n"+
+ "Authenticity status: NOT VERIFIED\n"+
+ "AI detection: NOT AVAILABLE\n"+
+ "This report is not proof of authenticity.";
 
- result.innerHTML=
- "<h3 class='tag'>Image Loaded Successfully</h3>"+
- "<p><b>File name:</b> "+escapeHTML(file.name)+"</p>"+
- "<p><b>File type:</b> "+escapeHTML(file.type||"Unknown")+"</p>"+
- "<p><b>File size:</b> "+size+" KB</p>"+
- "<p><b>Last modified:</b> "+escapeHTML(date)+"</p>"+
- "<p class='tag'>Analysis: Basic file inspection</p>"+
- "<p class='small'>Authenticity verification is not available in this prototype.</p>";
-
- reportBtn.disabled=false;
+ reportResult.innerHTML="<p style='color:#72e0c1'>Inspection report prepared successfully.</p>";
+ downloadBtn.disabled=false;
 });
 
-function escapeHTML(text){
- return text.replace(/[&<>"']/g,function(c){
-  return {"&":"&amp;","<":"&lt;",">":"&gt;",
-  '"':"&quot;","'":"&#39;"}[c];
- });
-}
-
-reportBtn.addEventListener("click",function(){
- if(!reportText)return;
- const blob=new Blob([reportText],{type:"text/plain"});
- const link=document.createElement("a");
- link.href=URL.createObjectURL(blob);
- link.download="TruthLens_Report.txt";
- link.click();
- URL.revokeObjectURL(link.href);
+downloadBtn.addEventListener("click",()=>{
+ if(!report)return;
+ const blob=new Blob([report],{type:"text/plain"});
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement("a");
+ a.href=url;
+ a.download="TruthLens_Inspection_Report.txt";
+ a.click();
+ setTimeout(()=>URL.revokeObjectURL(url),1000);
 });
 </script>
-
 </body>
 </html>
