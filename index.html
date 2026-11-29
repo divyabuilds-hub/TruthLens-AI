@@ -236,5 +236,43 @@ downloadBtn.addEventListener("click",()=>{
  setTimeout(()=>URL.revokeObjectURL(url),1000);
 });
 </script>
+ <div class="card" id="evidenceNotes">
+<h2>Evidence Notes</h2>
+<p class="small">Record observations for your image review.</p>
+
+<textarea id="notesInput" placeholder="Enter your observations here..." style="width:100%;min-height:140px;padding:12px;border-radius:10px;background:#0b1020;color:white;border:1px solid #526480;font-family:Arial;"></textarea>
+
+<button id="saveNotesBtn">Prepare Notes Report</button>
+
+<div id="notesStatus" class="small"></div>
+</div>
+
+<script>
+document.getElementById("saveNotesBtn").addEventListener("click",function(){
+ const notes=document.getElementById("notesInput").value;
+ const status=document.getElementById("notesStatus");
+
+ if(!notes.trim()){
+  status.textContent="Please enter some observations first.";
+  return;
+ }
+
+ const content=
+ "TRUTHLENS AI - EVIDENCE NOTES\n\n"+
+ "Observations:\n"+notes+
+ "\n\nThese notes are user observations, not verified forensic findings.";
+
+ const blob=new Blob([content],{type:"text/plain"});
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement("a");
+ a.href=url;
+ a.download="TruthLens_Evidence_Notes.txt";
+ a.click();
+ setTimeout(()=>URL.revokeObjectURL(url),1000);
+
+ status.textContent="Evidence notes report prepared.";
+});
+</script>
+
 </body>
 </html>
