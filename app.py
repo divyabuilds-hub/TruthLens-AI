@@ -153,6 +153,8 @@ elif page == "Image Analysis":
                         )
 
                         label = model.config.id2label[predicted_id]
+                        st.write("Model labels:", model.config.id2label)
+st.write("All probabilities:", probabilities.tolist())
                         confidence = float(
                             probabilities[predicted_id].item()
                         ) * 100
