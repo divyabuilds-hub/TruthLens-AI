@@ -5,3 +5,6 @@ opencv-python-headless
 piexif
 reportlab
 pandas
+torch
+transformers
+safetensors
