@@ -147,14 +147,13 @@ elif page == "Image Analysis":
                             probabilities = torch.softmax(
                                 outputs.logits, dim=-1
                             )[0]
-
-                        predicted_id = int(
+                            predicted_id = int(
                             probabilities.argmax().item()
                         )
 
                         label = model.config.id2label[predicted_id]
                         st.write("Model labels:", model.config.id2label)
-st.write("All probabilities:", probabilities.tolist())
+                        st.write("All probabilities:", probabilities.tolist())
                         confidence = float(
                             probabilities[predicted_id].item()
                         ) * 100
