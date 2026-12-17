@@ -1,12 +1,17 @@
 import streamlit as st
-from PIL import Image, ExifTags
-import hashlib
-from datetime import datetime
-import io
 import torch
-from transformers import AutoImageProcessor, AutoModelForImageClassification
+import hashlib
+import io
 
-MODEL_NAME = "delpot/steganograph-ia-detector"
+from PIL import Image, ExifTags
+from transformers import (
+    AutoImageProcessor,
+    AutoModelForImageClassification
+)
+
+# ==================================
+# PAGE CONFIGURATION
+# ==================================
 
 st.set_page_config(
     page_title="TruthLens AI",
@@ -14,261 +19,473 @@ st.set_page_config(
     layout="wide"
 )
 
-@st.cache_resource
-def load_ai_model():
-    processor = AutoImageProcessor.from_pretrained(MODEL_NAME)
-    model = AutoModelForImageClassification.from_pretrained(MODEL_NAME)
-    model.eval()
-    return processor, model
+MODEL_NAME = "Smogy/SMOGY-Ai-images-detector"
+
+# ==================================
+# CUSTOM DESIGN
+# ==================================
 
 st.markdown("""
 <style>
+
 .stApp {
     background-color: #101827;
     color: white;
 }
-h1,h2,h3 {
+
+h1, h2, h3 {
     color: #60A5FA;
 }
+
 .stButton button {
     background-color: #2563EB;
     color: white;
     border-radius: 10px;
 }
+
+[data-testid="stMetric"] {
+    background-color: #1E293B;
+    padding: 15px;
+    border-radius: 12px;
+}
+
 </style>
 """, unsafe_allow_html=True)
 
+# ==================================
+# LOAD AI MODEL
+# ==================================
+
+@st.cache_resource(show_spinner="Loading AI detection model...")
+def load_ai_model():
+
+    processor = AutoImageProcessor.from_pretrained(
+        MODEL_NAME
+    )
+
+    model = AutoModelForImageClassification.from_pretrained(
+        MODEL_NAME,
+        use_safetensors=True
+    )
+
+    device = torch.device("cpu")
+
+    model.to(device)
+    model.eval()
+
+    return processor, model, device
+
+
+# ==================================
+# IMAGE ANALYSIS
+# ==================================
+
+def analyze_image(image, processor, model, device):
+
+    inputs = processor(
+        images=image,
+        return_tensors="pt"
+    )
+
+    inputs = {
+        key: value.to(device)
+        for key, value in inputs.items()
+    }
+
+    with torch.inference_mode():
+
+        outputs = model(**inputs)
+
+        probabilities = torch.softmax(
+            outputs.logits,
+            dim=-1
+        )[0]
+
+    predicted_id = int(
+        probabilities.argmax().item()
+    )
+
+    labels = model.config.id2label
+
+    label = labels.get(
+        predicted_id,
+        labels.get(str(predicted_id), "")
+    )
+
+    label = str(label).lower()
+
+    if "artificial" in label or "fake" in label or "ai" in label:
+        result = "AI-generated"
+
+    elif "human" in label or "real" in label:
+        result = "Human-made"
+
+    else:
+        result = "Unknown"
+
+    score = float(
+        probabilities[predicted_id].item()
+    ) * 100
+
+    return result, score, probabilities.tolist(), labels
+
+
+# ==================================
+# IMAGE METADATA
+# ==================================
+
+def get_image_metadata(image):
+
+    metadata = {}
+
+    metadata["Format"] = image.format
+    metadata["Width"] = image.width
+    metadata["Height"] = image.height
+    metadata["Color Mode"] = image.mode
+
+    exif_data = image.getexif()
+
+    for tag_id, value in exif_data.items():
+
+        tag_name = ExifTags.TAGS.get(
+            tag_id,
+            str(tag_id)
+        )
+
+        metadata[str(tag_name)] = str(value)
+
+    metadata["Other Metadata Fields"] = ", ".join(
+        str(key) for key in image.info.keys()
+    ) or "None"
+
+    return metadata
+
+
+# ==================================
+# MAIN HEADER
+# ==================================
+
 st.title("🔍 TruthLens AI")
-st.caption("Advanced AI-Powered Image Verification Platform")
+
+st.subheader(
+    "Advanced AI-Powered Image Verification Platform"
+)
+
+st.write(
+    "Analyze images using AI classification, "
+    "metadata inspection and digital image hashing."
+)
+
+st.divider()
+
+# ==================================
+# SIDEBAR
+# ==================================
 
 st.sidebar.title("TruthLens AI")
 
 page = st.sidebar.radio(
     "Navigation",
-    ["Dashboard", "Image Analysis", "About"]
+    [
+        "Dashboard",
+        "Image Analysis",
+        "About"
+    ]
 )
+
+# ==================================
+# DASHBOARD
+# ==================================
 
 if page == "Dashboard":
 
-    st.header("Welcome to TruthLens AI")
+    st.header("Project Dashboard")
 
-    c1, c2, c3 = st.columns(3)
-    c1.metric("Image Scanner", "Active")
-    c2.metric("Metadata Analysis", "Ready")
-    c3.metric("AI Detection", "Integrated")
+    col1, col2, col3 = st.columns(3)
 
-    st.subheader("Platform Features")
-    st.write("📷 Image Upload")
-    st.write("🔎 Metadata Examination")
-    st.write("🔐 SHA-256 Integrity Check")
-    st.write("🧠 AI Image Detection")
-    st.write("📊 Downloadable Reports")
+    col1.metric("AI Detection", "Available")
+    col2.metric("Image Scanner", "Active")
+    col3.metric("Metadata Analysis", "Active")
+
+    st.info(
+        "Upload an image in Image Analysis "
+        "to begin verification."
+    )
+
+# ==================================
+# IMAGE ANALYSIS PAGE
+# ==================================
 
 elif page == "Image Analysis":
 
-    st.header("📷 Advanced Image Analysis")
+    st.header("Image Verification")
 
-    uploaded = st.file_uploader(
-        "Upload your image",
-        type=["jpg", "jpeg", "png"]
+    uploaded_file = st.file_uploader(
+        "Upload an image",
+        type=["jpg", "jpeg", "png", "webp"]
     )
 
-    if uploaded:
+    if uploaded_file is not None:
 
-        try:
-            data = uploaded.getvalue()
-            image = Image.open(io.BytesIO(data))
-            image.load()
-            image = image.convert("RGB")
+        file_bytes = uploaded_file.getvalue()
 
-            st.image(
-                image,
-                caption="Uploaded Image",
-                use_container_width=True
-            )
+        if len(file_bytes) > 15 * 1024 * 1024:
 
-            if st.button("Analyze Image"):
+            st.error("Image size must be below 15 MB.")
 
-                width, height = image.size
-                file_size = len(data)
-                image_hash = hashlib.sha256(data).hexdigest()
+        else:
 
-                st.success("Image examination completed!")
+            try:
 
-                st.subheader("1. Image Information")
+                original_image = Image.open(
+                    io.BytesIO(file_bytes)
+                )
 
-                c1, c2, c3 = st.columns(3)
-                c1.metric("Width", f"{width} px")
-                c2.metric("Height", f"{height} px")
-                c3.metric("File Size", f"{file_size/1024:.2f} KB")
+                image = original_image.convert("RGB")
 
-                st.write("Format:", uploaded.type)
-                st.write("Image Mode:", image.mode)
+                st.subheader("Uploaded Image")
 
-                st.subheader("2. Metadata Examination")
+                col1, col2 = st.columns(2)
 
-                original_image = Image.open(io.BytesIO(data))
-                exif = original_image.getexif()
+                with col1:
 
-                if exif:
-                    for tag_id, value in exif.items():
-                        tag = ExifTags.TAGS.get(tag_id, tag_id)
-                        st.write(f"**{tag}:** {value}")
-                else:
-                    st.info("No EXIF metadata found.")
+                    st.image(
+                        image,
+                        caption="Uploaded Image",
+                        use_container_width=True
+                    )
 
-                st.subheader("3. Image Integrity")
-                st.write("SHA-256 Hash:")
+                with col2:
+
+                    st.write("### Image Information")
+
+                    st.write(
+                        "File Name:",
+                        uploaded_file.name
+                    )
+
+                    st.write(
+                        "Image Format:",
+                        original_image.format
+                    )
+
+                    st.write(
+                        "Image Dimensions:",
+                        f"{image.width} x {image.height}"
+                    )
+
+                    st.write(
+                        "File Size:",
+                        f"{len(file_bytes) / 1024:.2f} KB"
+                    )
+
+                # IMAGE HASH
+
+                image_hash = hashlib.sha256(
+                    file_bytes
+                ).hexdigest()
+
+                st.divider()
+
+                st.subheader("Digital Image Hash")
+
                 st.code(image_hash)
 
-                st.write(
-                    "This hash identifies the exact uploaded "
-                    "file. It does not prove authenticity."
+                # METADATA
+
+                st.subheader("Metadata Analysis")
+
+                metadata = get_image_metadata(
+                    original_image
                 )
 
-                st.subheader("4. AI Image Detection")
+                has_metadata = bool(
+                    original_image.getexif()
+                    or original_image.info
+                )
 
-                ai_result = "Not available"
-                ai_score = "Not available"
+                if has_metadata:
 
-                try:
-                    with st.spinner(
-                        "AI model loading and analyzing image..."
-                    ):
-                        processor, model = load_ai_model()
-
-                        inputs = processor(
-                            images=image,
-                            return_tensors="pt"
-                        )
-
-                        with torch.no_grad():
-                            outputs = model(**inputs)
-                            probabilities = torch.softmax(
-                                outputs.logits, dim=-1
-                            )[0]
-                            predicted_id = int(
-                            probabilities.argmax().item()
-                        )
-
-                        label = model.config.id2label[predicted_id]
-                        st.write("Model labels:", model.config.id2label)
-                        st.write("All probabilities:", probabilities.tolist())
-                        confidence = float(
-                            probabilities[predicted_id].item()
-                        ) * 100
-
-                        ai_result = label
-                        ai_score = f"{confidence:.2f}%"
-
-                    st.write("Model Prediction:", label)
-                    st.metric("Model Confidence", ai_score)
-
-                    normalized_label = label.lower()
-
-                    if any(word in normalized_label for word in
-                           ["ai", "fake", "synthetic", "generated"]):
-                        st.warning(
-                            "Model indicates this image may be AI-generated."
-                        )
-
-                    elif any(word in normalized_label for word in
-                             ["real", "human", "authentic"]):
-                        st.success(
-                            "Model indicates this image may be real."
-                        )
-
-                    else:
-                        st.info(
-                            "Model returned a classification that "
-                            "needs further interpretation."
-                        )
-
-                    st.caption(
-                        "This is an AI model estimate, not proof. "
-                        "False results are possible."
+                    st.success(
+                        "Some metadata is present."
                     )
 
-                except Exception as model_error:
-                    st.error(
-                        "AI model could not run. "
-                        "Please try again later."
-                    )
-                    st.caption(str(model_error))
-
-                st.subheader("5. Authenticity Indicators")
-
-                if exif:
-                    st.info(
-                        "Metadata is present. This alone does "
-                        "not prove the image is genuine."
-                    )
                 else:
+
                     st.warning(
-                        "Metadata is missing. This can happen "
-                        "with ordinary images too."
+                        "No common image metadata detected."
                     )
 
-                report = f"""
-TRUTHLENS AI - IMAGE ANALYSIS REPORT
+                st.json(metadata)
 
-Date: {datetime.now()}
-
-Width: {width}px
-Height: {height}px
-Format: {uploaded.type}
-File Size: {file_size/1024:.2f} KB
-
-SHA-256:
-{image_hash}
-
-EXIF Metadata:
-{dict(exif)}
-
-AI Detection:
-{ai_result}
-
-Model Confidence:
-{ai_score}
-
-Note: AI detection is an estimate, not proof.
-Authenticity is not guaranteed.
-"""
-
-                st.subheader("6. Download Report")
-
-                st.download_button(
-                    "📥 Download Analysis Report",
-                    data=report,
-                    file_name="TruthLens_Report.txt",
-                    mime="text/plain"
+                st.caption(
+                    "Metadata presence or absence alone "
+                    "cannot prove image authenticity."
                 )
 
-        except Exception as e:
-            st.error(f"Image analysis error: {e}")
+                st.divider()
+
+                # AI MODEL ANALYSIS
+
+                st.subheader("AI Image Detection")
+
+                if st.button(
+                    "Start AI Image Analysis",
+                    use_container_width=True
+                ):
+
+                    try:
+
+                        processor, model, device = load_ai_model()
+
+                        with st.spinner(
+                            "Analyzing image..."
+                        ):
+
+                            result, score, probabilities, labels = (
+                                analyze_image(
+                                    image,
+                                    processor,
+                                    model,
+                                    device
+                                )
+                            )
+
+                        st.subheader("Detection Results")
+
+                        if result == "Unknown":
+
+                            st.warning(
+                                "Unknown model label. "
+                                "No authenticity verdict produced."
+                            )
+
+                            st.write("Model labels:", labels)
+
+                        elif score < 70:
+
+                            st.warning(
+                                "INCONCLUSIVE: The model score "
+                                "is not strong enough for a clear result."
+                            )
+
+                        elif result == "AI-generated":
+
+                            st.error(
+                                "LIKELY AI-GENERATED IMAGE"
+                            )
+
+                        else:
+
+                            st.success(
+                                "LIKELY HUMAN-MADE IMAGE"
+                            )
+
+                        st.metric(
+                            "Top Model Score",
+                            f"{score:.2f}%"
+                        )
+
+                        st.write(
+                            "Model classification:",
+                            result
+                        )
+
+                        st.caption(
+                            "This score is the model's output, "
+                            "not a verified probability of authenticity."
+                        )
+
+                        st.write("Class Scores:")
+
+                        for index, probability in enumerate(
+                            probabilities
+                        ):
+
+                            label = labels.get(
+                                index,
+                                labels.get(
+                                    str(index),
+                                    f"Class {index}"
+                                )
+                            )
+
+                            st.write(
+                                f"{label}: "
+                                f"{probability * 100:.2f}%"
+                            )
+
+                        st.divider()
+
+                        st.warning(
+                            "Important: AI detection is not 100% "
+                            "accurate. This result is only a screening "
+                            "signal and cannot independently prove "
+                            "whether an image is authentic."
+                        )
+
+                    except Exception as error:
+
+                        st.error(
+                            "AI model could not complete the analysis."
+                        )
+
+                        st.code(str(error))
+
+            except Exception as error:
+
+                st.error(
+                    "Unable to process this image."
+                )
+
+                st.code(str(error))
+
+
+# ==================================
+# ABOUT PAGE
+# ==================================
 
 elif page == "About":
 
     st.header("About TruthLens AI")
 
     st.write("""
-    TruthLens AI is a digital image examination platform.
+    TruthLens AI is an AI-powered image verification
+    project developed using Python and Streamlit.
 
-    Features:
-    - Image metadata analysis
-    - EXIF examination
-    - SHA-256 integrity checking
-    - AI-generated image classification
-    - Downloadable reports
+    Main Features:
 
-    AI detection is an estimate and cannot guarantee
-    whether an image is authentic.
+    1. AI-generated image classification.
+    2. Human-made image classification.
+    3. Image metadata inspection.
+    4. SHA-256 digital image hashing.
+    5. Model score reporting.
+    6. Inconclusive result handling.
+
+    The system provides screening results and does
+    not guarantee image authenticity.
     """)
 
-    st.success("TruthLens AI - Version 3.0")
+    st.divider()
+
+    st.write("Technology Stack")
+
+    st.write("""
+    - Python
+    - Streamlit
+    - PyTorch
+    - Hugging Face Transformers
+    - Pillow
+    """)
+
+    st.caption(
+        "Detection model: Smogy/SMOGY-Ai-images-detector. "
+        "Model license: CC BY-NC 4.0. "
+        "Academic, non-commercial use only; provide attribution."
+    )
 
 st.divider()
-st.caption("TruthLens AI | Python + Streamlit")
+
 st.caption(
-    f"Last Updated: {datetime.now().strftime('%d-%m-%Y')}"
+    "TruthLens AI | Image Verification Project"
 )
