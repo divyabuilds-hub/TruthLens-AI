@@ -1,176 +1,187 @@
 import streamlit as st
-from PIL import Image
-import io
+from PIL import Image, ExifTags
 import hashlib
 from datetime import datetime
+import io
 
-# PAGE CONFIGURATION
 st.set_page_config(
     page_title="TruthLens AI",
     page_icon="🔍",
     layout="wide"
 )
 
-# CUSTOM DESIGN
 st.markdown("""
 <style>
 .stApp {
     background-color: #101827;
     color: white;
 }
-
-h1, h2, h3 {
+h1,h2,h3 {
     color: #60A5FA;
 }
-
 .stButton button {
     background-color: #2563EB;
     color: white;
     border-radius: 10px;
-    border: none;
-}
-
-section[data-testid="stFileUploader"] {
-    background-color: #1E293B;
-    border-radius: 12px;
-    padding: 15px;
 }
 </style>
 """, unsafe_allow_html=True)
 
-# HEADER
 st.title("🔍 TruthLens AI")
 st.caption("Advanced AI-Powered Image Verification Platform")
 
-st.divider()
-
-# SIDEBAR
 st.sidebar.title("TruthLens AI")
 page = st.sidebar.radio(
     "Navigation",
     ["Dashboard", "Image Analysis", "About"]
 )
 
-# DASHBOARD
 if page == "Dashboard":
-
     st.header("Welcome to TruthLens AI")
 
-    st.write(
-        "Your smart platform for image examination "
-        "and digital authenticity analysis."
-    )
-
-    col1, col2, col3 = st.columns(3)
-
-    col1.metric("AI Analysis", "Ready")
-    col2.metric("Image Scanner", "Active")
-    col3.metric("Reports", "Available")
-
-    st.divider()
+    c1, c2, c3 = st.columns(3)
+    c1.metric("Image Scanner", "Active")
+    c2.metric("Metadata Analysis", "Ready")
+    c3.metric("Reports", "Available")
 
     st.subheader("Platform Features")
-
     st.write("📷 Image Upload")
-    st.write("🔎 Image Information")
-    st.write("🧠 AI Analysis (Coming Soon)")
-    st.write("📊 Analysis Reports (Coming Soon)")
+    st.write("🔎 Metadata Examination")
+    st.write("🔐 SHA-256 Integrity Check")
+    st.write("🧠 AI Detection Integration - Pending")
+    st.write("📊 Downloadable Reports")
 
-# IMAGE ANALYSIS
 elif page == "Image Analysis":
+    st.header("📷 Advanced Image Analysis")
 
-    st.header("📷 Image Analysis")
-
-    uploaded_file = st.file_uploader(
-        "Upload an image",
+    uploaded = st.file_uploader(
+        "Upload your image",
         type=["jpg", "jpeg", "png"]
     )
 
-    if uploaded_file is not None:
+    if uploaded:
+        try:
+            data = uploaded.getvalue()
+            image = Image.open(io.BytesIO(data))
+            image.load()
 
-        image = Image.open(uploaded_file)
-
-        st.subheader("Uploaded Image")
-
-        st.image(
-            image,
-            caption="Your Uploaded Image",
-            use_container_width=True
-        )
-
-        st.divider()
-
-        if st.button("Analyze Image"):
-
-            width, height = image.size
-
-            image_format = image.format or "Unknown"
-
-            image_size = len(
-                uploaded_file.getvalue()
+            st.image(
+                image,
+                caption="Uploaded Image",
+                use_container_width=True
             )
 
-            image_hash = hashlib.sha256(
-                uploaded_file.getvalue()
-            ).hexdigest()
+            if st.button("Analyze Image"):
+                width, height = image.size
+                file_size = len(data)
+                image_hash = hashlib.sha256(data).hexdigest()
 
-            st.success("Image examination completed!")
+                st.success("Image examination completed!")
 
-            st.subheader("📊 Image Information")
+                st.subheader("1. Image Information")
 
-            col1, col2 = st.columns(2)
+                c1, c2, c3 = st.columns(3)
+                c1.metric("Width", f"{width} px")
+                c2.metric("Height", f"{height} px")
+                c3.metric("File Size", f"{file_size/1024:.2f} KB")
 
-            col1.metric("Image Width", f"{width} px")
-            col2.metric("Image Height", f"{height} px")
+                st.write("Format:", image.format)
+                st.write("Image Mode:", image.mode)
 
-            st.write("**Image Format:**", image_format)
+                st.subheader("2. Metadata Examination")
 
-            st.write(
-                "**File Size:**",
-                f"{image_size / 1024:.2f} KB"
-            )
+                exif = image.getexif()
 
-            st.write("**Image Mode:**", image.mode)
+                if exif:
+                    for tag_id, value in exif.items():
+                        tag = ExifTags.TAGS.get(tag_id, tag_id)
+                        st.write(f"**{tag}:** {value}")
+                else:
+                    st.info("No EXIF metadata found.")
 
-            st.write("**SHA-256 Hash:**")
+                st.subheader("3. Image Integrity")
 
-            st.code(image_hash)
+                st.write("**SHA-256 Hash:**")
+                st.code(image_hash)
 
-            st.info(
-                "This is basic image metadata analysis. "
-                "AI-based fake image detection is not "
-                "implemented yet."
-            )
+                st.write(
+                    "This hash identifies the exact uploaded "
+                    "file. It does not prove image authenticity."
+                )
 
-# ABOUT PAGE
+                st.subheader("4. Authenticity Indicators")
+
+                if exif:
+                    st.info(
+                        "Metadata is present. This alone does "
+                        "not prove the image is genuine."
+                    )
+                else:
+                    st.warning(
+                        "Metadata is missing. This can happen "
+                        "with ordinary images too."
+                    )
+
+                st.subheader("5. AI Detection")
+
+                st.warning(
+                    "AI detection model is not connected yet. "
+                    "No AI-generated or fake-image verdict "
+                    "has been produced."
+                )
+
+                report = f"""
+TRUTHLENS AI - IMAGE ANALYSIS REPORT
+
+Date: {datetime.now()}
+
+Width: {width}px
+Height: {height}px
+Format: {image.format}
+File Size: {file_size/1024:.2f} KB
+Image Mode: {image.mode}
+
+SHA-256:
+{image_hash}
+
+EXIF Metadata:
+{dict(exif)}
+
+AI Detection: Not connected
+Authenticity: Not verified
+"""
+
+                st.download_button(
+                    "📥 Download Analysis Report",
+                    data=report,
+                    file_name="TruthLens_Report.txt",
+                    mime="text/plain"
+                )
+
+        except Exception as e:
+            st.error(f"Image analysis error: {e}")
+
 elif page == "About":
-
     st.header("About TruthLens AI")
 
     st.write("""
-    TruthLens AI is an image examination platform.
+    TruthLens AI is a digital image examination platform.
 
-    Its goal is to help users understand digital
-    image information and explore image authenticity.
+    Features:
+    - Image metadata analysis
+    - EXIF examination
+    - SHA-256 integrity checking
+    - Authenticity indicators
+    - Downloadable reports
 
-    Future development features:
-
-    - AI-generated image detection
-    - Image manipulation analysis
-    - Advanced metadata examination
-    - Detailed analysis reports
-    - PDF report generation
+    Future Features:
+    - AI-generated image detection model
+    - Image manipulation detection
+    - PDF reports
     """)
 
-    st.success("TruthLens AI - Project Version 1.0")
+    st.success("TruthLens AI - Version 2.0")
 
-# FOOTER
 st.divider()
-
-st.caption(
-    "TruthLens AI | Built with Python and Streamlit"
-)
-
-st.caption(
-    f"Last updated: {datetime.now().strftime('%d-%m-%Y')}"
-)
+st.caption("TruthLens AI | Python + Streamlit")
+st.caption(f"Last Updated: {datetime.now().strftime('%d-%m-%Y')}")
